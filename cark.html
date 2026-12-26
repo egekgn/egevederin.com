@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Advent Calendar • Sürpriz Çark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #fcf7ef;
+      --bg-bottom: #ede2cf;
+      --box-red: #dc1a1a;
+      --box-red-dark: #a60f0f;
+      --box-red-deep: #7f0a0a;
+      --box-green: #0d6f40;
+      --box-green-dark: #095230;
+      --box-cream: #f4ebd9;
+      --box-cream-dark: #e4d5b9;
+      --box-blue: #9cb3cf;
+      --box-blue-dark: #7d96b6;
+      --gold: #cfa041;
+      --gold-light: #f0d07c;
+      --gold-dark: #8e671e;
+      --ink: #2b1d14;
+      --ink-soft: #6c5546;
+      --shadow-soft: rgba(68, 28, 12, 0.16);
+      --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-ui: 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.85), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(207, 160, 65, 0.12), transparent 50%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Ambient falling snowflakes canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Confetti canvas for reveal */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 120;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 8px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      min-height: 100vh;
+    }
+
+    /* Compact Header */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+      font-weight: 800;
+      color: var(--box-red-dark);
+      letter-spacing: 0.01em;
+    }
+
+    .brand .subtitle {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf8, #f3e8d2);
+      border: 1px solid rgba(207, 160, 65, 0.45);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--box-green-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .counter-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--box-green);
+      box-shadow: 0 0 0 2px rgba(13, 111, 64, 0.2);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid rgba(142, 103, 30, 0.25);
+      background: rgba(255, 252, 245, 0.88);
+      color: var(--ink);
+      border-radius: 999px;
+      height: 30px;
+      padding: 0 10px;
+      font-family: var(--font-ui);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+    }
+
+    a.icon-btn { text-decoration: none; }
+
+    .icon-btn:hover {
+      background: #fff;
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(0);
+    }
+
+    .icon-btn.active {
+      background: var(--box-red-dark);
+      color: #fff;
+      border-color: var(--box-red-dark);
+    }
+
+    /* ============ ADVENT CALENDAR BOX (TOP) ============ */
+    .calendar-stage {
+      width: 100%;
+      max-width: min(420px, 52vh);
+      perspective: 1100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+
+    .calendar-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 16px 26px rgba(80, 22, 12, 0.22));
+    }
+
+    /* Hinged Santa Cabin Lid */
+    .calendar-lid {
+      width: 96.5%;
+      border-radius: 8px 8px 2px 2px;
+      overflow: hidden;
+      background: var(--box-red);
+      border: 3px solid #c51212;
+      border-bottom: none;
+      transform-origin: bottom center;
+      transform: rotateX(-8deg);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.22),
+        0 -2px 8px rgba(130, 10, 10, 0.18);
+      position: relative;
+      z-index: 2;
+      margin-bottom: -2px;
+    }
+
+    .calendar-lid svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Subtle fairy light twinkle inside lid SVG */
+    @keyframes bulbTwinkle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.48; }
+    }
+    .bulb-twinkle-a { animation: bulbTwinkle 2.4s ease-in-out infinite; }
+    .bulb-twinkle-b { animation: bulbTwinkle 2.9s ease-in-out 0.9s infinite; }
+    .bulb-twinkle-c { animation: bulbTwinkle 2.1s ease-in-out 1.5s infinite; }
+
+    /* Box Base / Tray Frame */
+    .calendar-base {
+      width: 100%;
+      position: relative;
+      transform-origin: top center;
+      transform: rotateX(6deg);
+    }
+
+    .tray-rim {
+      background: linear-gradient(180deg, #cb1313 0%, #e11d1d 100%);
+      padding: 6px;
+      border-radius: 3px 3px 0 0;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.3),
+        0 0 0 1px rgba(120, 8, 8, 0.5);
+    }
+
+    /* Interior recessed floor */
+    .tray-grid {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 100 / 62;
+      background:
+        radial-gradient(circle at 50% 45%, #5b0909 0%, #3a0404 100%);
+      border-radius: 2px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    /* Front 3D red box wall */
+    .tray-front-wall {
+      height: clamp(16px, 2.8vw, 24px);
+      background: linear-gradient(180deg, #d71616 0%, #b50f0f 75%, #8d0a0a 100%);
+      border-radius: 0 0 6px 6px;
+      border-top: 2px solid #f03838;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        0 4px 0 #7b0707,
+        0 10px 18px rgba(70, 15, 8, 0.25);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tray-front-wall::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, transparent 18%, transparent 82%, rgba(0,0,0,0.12) 100%);
+      pointer-events: none;
+    }
+
+    /* Individual box slot inside tray */
+    .cal-slot {
+      position: absolute;
+      padding: 1.5px;
+    }
+
+    /* Recessed empty cavity revealed after box is drawn */
+    .slot-cavity {
+      position: absolute;
+      inset: 1.5px;
+      border-radius: 2px;
+      background:
+        linear-gradient(180deg, rgba(242, 228, 206, 0.24) 0%, rgba(190, 165, 130, 0.1) 24%, rgba(30, 5, 5, 0.65) 100%);
+      box-shadow:
+        inset 0 6px 10px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 1px rgba(255, 232, 200, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .cal-slot.opened .slot-cavity {
+      opacity: 1;
+    }
+
+    .slot-cavity-mark {
+      font-family: var(--font-display);
+      font-size: clamp(0.6rem, 1.4vw, 0.85rem);
+      font-weight: 700;
+      color: rgba(255, 235, 205, 0.22);
+      letter-spacing: 0.02em;
+    }
+
+    /* Actual box face */
+    .cal-box-face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 2px;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease;
+      cursor: default;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.2),
+        0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .cal-box-face svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cal-slot.theme-red .cal-box-face { background: linear-gradient(145deg, #e72424, #c51212); }
+    .cal-slot.theme-green .cal-box-face { background: linear-gradient(145deg, #12814c, #095932); }
+    .cal-slot.theme-cream .cal-box-face { background: linear-gradient(145deg, #faf3e4, #e7d8bc); }
+    .cal-slot.theme-blue .cal-box-face { background: linear-gradient(145deg, #a9bfd8, #839dbc); }
+
+    .cal-slot.opened .cal-box-face {
+      opacity: 0;
+      transform: scale(0.85) translateY(-10px);
+      pointer-events: none;
+    }
+
+    /* Subtle hover gleam on unopened boxes */
+    .cal-slot:not(.opened) .cal-box-face::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(0,0,0,0.08) 100%);
+      pointer-events: none;
+    }
+
+    /* Highlight & shake when chosen by wheel */
+    @keyframes boxShakePop {
+      0% { transform: scale(1) rotate(0deg); }
+      18% { transform: scale(1.06) rotate(-4deg); }
+      36% { transform: scale(1.1) rotate(4deg); }
+      54% { transform: scale(1.13) rotate(-3deg); }
+      72% { transform: scale(1.16) rotate(2deg); }
+      100% { transform: scale(1.22) translateY(-6px) rotate(0deg); }
+    }
+
+    .cal-slot.picking {
+      z-index: 20;
+    }
+
+    .cal-slot.picking .cal-box-face {
+      animation: boxShakePop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow:
+        0 0 0 2.5px var(--gold-light),
+        0 0 22px rgba(240, 208, 124, 0.95),
+        0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ============ WHEEL SECTION (BOTTOM) ============ */
+    .wheel-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .wheel-hint {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      text-align: center;
+      min-height: 1.25em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: clamp(270px, 40vh, 340px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 14px 28px rgba(72, 24, 12, 0.24));
+    }
+
+    /* Metallic outer rim with subtle fairy dots */
+    .wheel-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        conic-gradient(from 0deg, #b88424, #f5d882, #a97820, #f5d882, #b88424, #f5d882, #a97820, #f5d882, #b88424);
+      padding: 11px;
+      box-shadow:
+        inset 0 2px 5px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 6px rgba(80, 48, 8, 0.45),
+        0 0 0 2px rgba(105, 68, 12, 0.35);
+    }
+
+    .wheel-rim-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #4e0a0a;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Decorative rim bulbs ring */
+    .rim-lights {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    .rim-light {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #fff9e3;
+      box-shadow: 0 0 5px 1px rgba(255, 232, 160, 0.9);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Top pointer arrow */
+    .wheel-pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 40px;
+      z-index: 10;
+      transform-origin: 50% 10px;
+      filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
+      transition: transform 0.08s ease;
+    }
+
+    .wheel-pointer.tick {
+      transform: translateX(-50%) rotate(-16deg);
+    }
+
+    /* Center Spin Button */
+    .spin-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 4px solid var(--gold-light);
+      background:
+        radial-gradient(circle at 32% 28%, #f23c3c 0%, #c81313 58%, #8f0808 100%);
+      color: #fffaf0;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      z-index: 8;
+      box-shadow:
+        0 6px 16px rgba(70, 6, 6, 0.45),
+        inset 0 2px 4px rgba(255, 255, 255, 0.35),
+        0 0 0 3px var(--gold-dark);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.06);
+      filter: brightness(1.06);
+    }
+
+    .spin-btn:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    .spin-btn:disabled {
+      cursor: not-allowed;
+      filter: saturate(0.75) brightness(0.92);
+    }
+
+    .spin-btn .spin-sub {
+      font-family: var(--font-ui);
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    /* Pulse gently when ready */
+    @keyframes idlePulse {
+      0%, 100% { box-shadow: 0 6px 16px rgba(70, 6, 6, 0.45), inset 0 2px 4px rgba(255,255,255,0.35), 0 0 0 3px var(--gold-dark), 0 0 0 0 rgba(240, 208, 124, 0.55); }
+      50% { box-shadow: 0 6px 16px rgba(70, 6, 6, 0.45), inset 0 2px 4px rgba(255,255,255,0.35), 0 0 0 3px var(--gold-dark), 0 0 0 11px rgba(240, 208, 124, 0); }
+    }
+    .spin-btn.ready:not(:disabled) {
+      animation: idlePulse 2.4s ease-out infinite;
+    }
+
+    /* ============ OPENED HISTORY STRIP ============ */
+    .history-panel {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(255, 251, 244, 0.78);
+      border: 1px solid rgba(207, 160, 65, 0.35);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(70, 30, 10, 0.06);
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 30px;
+      align-items: center;
+    }
+
+    .history-empty {
+      font-size: 0.78rem;
+      color: #9b8272;
+      font-style: italic;
+    }
+
+    .history-chip {
+      appearance: none;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+      transition: transform 0.14s ease;
+    }
+
+    .history-chip:hover {
+      transform: translateY(-2px);
+    }
+
+    .history-chip .ord {
+      font-size: 0.65rem;
+      opacity: 0.75;
+    }
+
+    .history-chip.theme-red { background: var(--box-red); color: #fff6e0; }
+    .history-chip.theme-green { background: var(--box-green); color: #fff6e0; }
+    .history-chip.theme-cream { background: var(--box-cream); color: #6c4b14; border: 1px solid #d7c39c; }
+    .history-chip.theme-blue { background: var(--box-blue); color: #1c2c40; }
+
+    /* ============ FLYING BOX REVEAL OVERLAY ============ */
+    .reveal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(38, 12, 8, 0.56) 0%, rgba(22, 6, 4, 0.78) 100%);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      padding: 20px;
+    }
+
+    .reveal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reveal-spotlight {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      max-width: 90vw;
+      max-height: 90vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 212, 120, 0.35) 0%, rgba(245, 212, 120, 0.1) 42%, transparent 72%);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-overlay.revealed .reveal-spotlight {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    /* Placeholder slot where flying box parks while displayed */
+    .reveal-target {
+      position: relative;
+      z-index: 105;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* The actual flying box element (fixed during flight, absolute/static after) */
+    .flying-box {
+      position: fixed;
+      z-index: 110;
+      border-radius: 6px;
+      overflow: hidden;
+      pointer-events: none;
+      will-change: transform, left, top, width, height;
+      transform-style: preserve-3d;
+      box-shadow:
+        0 26px 56px rgba(0, 0, 0, 0.55),
+        0 8px 18px rgba(0, 0, 0, 0.35),
+        0 0 0 3px var(--gold-light),
+        inset 0 2px 2px rgba(255, 255, 255, 0.45),
+        inset 0 -6px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .flying-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .flying-box.theme-red { background: linear-gradient(145deg, #ed2828, #bc1111); }
+    .flying-box.theme-green { background: linear-gradient(145deg, #168c53, #08542e); }
+    .flying-box.theme-cream { background: linear-gradient(145deg, #fcf6e8, #e5d4b4); }
+    .flying-box.theme-blue { background: linear-gradient(145deg, #adc4de, #7f9bb9); }
+
+    @keyframes floatReveal {
+      0%, 100% { transform: translateY(0px) rotate(-0.8deg); }
+      50% { transform: translateY(-7px) rotate(0.8deg); }
+    }
+
+    .flying-box.landed {
+      animation: floatReveal 2.8s ease-in-out infinite;
+    }
+
+    /* Info + CTA beneath revealed box */
+    .reveal-caption {
+      position: relative;
+      z-index: 112;
+      margin-top: 26px;
+      text-align: center;
+      color: #fff8eb;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reveal-overlay.revealed .reveal-caption {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-order-badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: rgba(240, 208, 124, 0.2);
+      border: 1px solid rgba(240, 208, 124, 0.6);
+      color: var(--gold-light);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .reveal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 800;
+      font-variant-numeric: lining-nums;
+      font-feature-settings: 'lnum' 1;
+      color: #fffdf6;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .reveal-note {
+      margin: 0;
+      max-width: 340px;
+      font-size: 0.92rem;
+      color: #f6e7c8;
+      line-height: 1.4;
+    }
+
+    .reveal-btn {
+      margin-top: 8px;
+      appearance: none;
+      border: 2px solid var(--gold-light);
+      background: linear-gradient(180deg, #e02020, #b30e0e);
+      color: #fffaf0;
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      font-weight: 700;
+      padding: 10px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .reveal-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .reveal-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Completion modal banner */
+    .complete-card {
+      text-align: center;
+      background: linear-gradient(180deg, #fffdf8, #f4e8cf);
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px 22px;
+      max-width: 360px;
+      box-shadow: 0 12px 30px rgba(70, 20, 8, 0.18);
+    }
+
+    .complete-card h2 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      color: var(--box-red-dark);
+      font-size: 1.4rem;
+    }
+
+    .complete-card p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+
+    /* Reset confirm modal */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(25, 10, 5, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .confirm-overlay.active {
+      display: flex;
+    }
+
+    .confirm-box {
+      background: #fffaf0;
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 20px 22px;
+      max-width: 320px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .confirm-box h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      color: var(--box-red-dark);
+      font-size: 1.2rem;
+    }
+
+    .confirm-box p {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid rgba(142, 103, 30, 0.35);
+      background: #fff;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      appearance: none;
+      border: none;
+      background: var(--box-red-dark);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Compact height screens (laptops ~720-780px high) */
+    @media (max-height: 780px) and (min-width: 600px) {
+      .app-shell {
+        padding-top: 6px;
+        gap: 6px;
+      }
+      .calendar-stage {
+        max-width: min(410px, 56vh);
+      }
+      .wheel-wrapper {
+        width: clamp(250px, 38vh, 310px);
+      }
+      .spin-btn {
+        width: 66px;
+        height: 66px;
+        font-size: 0.84rem;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .app-shell {
+        padding: 8px 10px 24px;
+        gap: 10px;
+      }
+      .brand .subtitle {
+        display: none;
+      }
+      .tray-rim {
+        padding: 4px;
+      }
+      .cal-slot {
+        padding: 1px;
+      }
+      .slot-cavity {
+        inset: 1px;
+      }
+      .wheel-wrapper {
+        width: min(340px, 88vw);
+      }
+      .spin-btn {
+        width: 74px;
+        height: 74px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <main class="app-shell">
+    <!-- Top header -->
+    <header class="top-bar">
+      <div class="brand">
+        <h1>🎄 Advent Calendar</h1>
+        <span class="subtitle">• Sürpriz Çarkı</span>
+      </div>
+      <div class="controls-row">
+        <a class="icon-btn" id="homeBtn" href="https://egevederin.com/" title="Ana sayfaya dön">← Siteye Dön</a>
+        <div class="counter-pill" id="remainingPill" title="Kalan kutu sayısı">
+          <span class="dot"></span>
+          <span id="remainingText">24 / 24 Kalan</span>
+        </div>
+        <button type="button" class="icon-btn" id="resetBtn" title="Tüm kutuları sıfırla">
+          ↺ Sıfırla
+        </button>
+      </div>
+    </header>
+
+    <!-- TOP: Authentic Red Advent Calendar Box -->
+    <section class="calendar-stage" aria-label="Advent Calendar Kutusu">
+      <div class="calendar-box">
+        <!-- Hinged Lid Illustration -->
+        <div class="calendar-lid">
+          <svg viewBox="0 0 600 228" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Noel Baba kulübesi kapağı">
+            <defs>
+              <pattern id="candyTopRim" width="28" height="8" patternUnits="userSpaceOnUse">
+                <rect width="14" height="8" fill="#df1818"/>
+                <rect x="14" width="14" height="8" fill="#fff6ec"/>
+              </pattern>
+              <pattern id="candySideTrim" width="8" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+                <rect width="8" height="11" fill="#df1818"/>
+                <rect y="11" width="8" height="11" fill="#c9ddf2"/>
+              </pattern>
+              <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e31919"/>
+                <stop offset="100%" stop-color="#cc1212"/>
+              </linearGradient>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8bb1d8"/>
+                <stop offset="68%" stop-color="#bcd4eb"/>
+                <stop offset="100%" stop-color="#e9f2fa"/>
+              </linearGradient>
+              <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#cfa27d"/>
+                <stop offset="100%" stop-color="#b4835c"/>
+              </linearGradient>
+              <clipPath id="windowClip">
+                <path d="M 222 186 L 222 92 A 78 66 0 0 1 378 92 L 378 186 Z"/>
+              </clipPath>
+            </defs>
+
+            <!-- Cabin red wall -->
+            <rect width="600" height="228" fill="url(#wallGrad)"/>
+
+            <!-- Horizontal wood planks (authentic warm cabin lines) -->
+            <g stroke="#a90e0e" stroke-width="1.2" opacity="0.55">
+              <line x1="0" y1="26" x2="600" y2="26"/>
+              <line x1="0" y1="48" x2="600" y2="48"/>
+              <line x1="0" y1="70" x2="600" y2="70"/>
+              <line x1="0" y1="92" x2="600" y2="92"/>
+              <line x1="0" y1="114" x2="600" y2="114"/>
+              <line x1="0" y1="136" x2="600" y2="136"/>
+              <line x1="0" y1="158" x2="600" y2="158"/>
+              <line x1="0" y1="176" x2="600" y2="176"/>
+            </g>
+
+            <!-- Wooden floor -->
+            <rect x="0" y="185" width="600" height="43" fill="url(#floorGrad)"/>
+            <g stroke="#996d49" stroke-width="1" opacity="0.45">
+              <line x1="0" y1="196" x2="600" y2="196"/>
+              <line x1="0" y1="209" x2="600" y2="209"/>
+              <line x1="0" y1="221" x2="600" y2="221"/>
+              <line x1="75" y1="185" x2="62" y2="228"/>
+              <line x1="185" y1="185" x2="176" y2="228"/>
+              <line x1="415" y1="185" x2="424" y2="228"/>
+              <line x1="530" y1="185" x2="542" y2="228"/>
+            </g>
+
+            <!-- Top red-white striped box rim & subtle side trim -->
+            <rect x="0" y="0" width="600" height="7" fill="url(#candyTopRim)"/>
+            <rect x="593" y="7" width="7" height="221" fill="url(#candySideTrim)"/>
+
+            <!-- Arched snowy window with light-blue outer frame & warm brown mullions -->
+            <path d="M 212 186 L 212 91 A 88 73 0 0 1 388 91 L 388 186 Z" fill="#b7cee4" stroke="#e8f1fa" stroke-width="1.5"/>
+            <path d="M 219 186 L 219 92 A 81 68 0 0 1 381 92 L 381 186 Z" fill="#bf9c80"/>
+            <g clip-path="url(#windowClip)">
+              <rect x="220" y="20" width="160" height="168" fill="url(#skyGrad)"/>
+              <!-- Soft white clouds -->
+              <g fill="#f7fbff" opacity="0.95">
+                <path d="M 244 64 Q 250 56 260 58 Q 268 50 278 58 Q 285 57 288 64 Z"/>
+                <path d="M 314 82 Q 320 75 329 77 Q 336 69 346 77 Q 352 76 355 82 Z"/>
+              </g>
+              <!-- Snowy hills -->
+              <path d="M 218 158 Q 275 138 332 146 Q 362 144 382 152 L 382 188 L 218 188 Z" fill="#f9fcff"/>
+              <!-- Little gingerbread house with candy-cane trim -->
+              <g transform="translate(310, 118)">
+                <rect x="6" y="14" width="38" height="26" fill="#be8453" rx="1"/>
+                <polygon points="0,16 25,2 50,16" fill="#a26635"/>
+                <!-- Frosting zig-zag roof trim -->
+                <path d="M 0 16 Q 7 21 14 15 Q 21 20 25 14 Q 30 20 37 15 Q 44 21 50 16" fill="none" stroke="#fffdf9" stroke-width="3" stroke-linecap="round"/>
+                <!-- Little roof candy dots -->
+                <g fill="#e13b3b">
+                  <circle cx="15" cy="10" r="1.5"/><circle cx="25" cy="7" r="1.5"/><circle cx="35" cy="10" r="1.5"/>
+                </g>
+                <g fill="#358f53">
+                  <circle cx="20" cy="12" r="1.4"/><circle cx="30" cy="12" r="1.4"/>
+                </g>
+                <!-- Door & glowing windows -->
+                <rect x="20" y="25" width="9" height="15" fill="#7c4823" rx="4"/>
+                <rect x="10" y="22" width="7" height="7" fill="#fff2b5" rx="1" stroke="#fff" stroke-width="0.8"/>
+                <rect x="33" y="22" width="7" height="7" fill="#fff2b5" rx="1" stroke="#fff" stroke-width="0.8"/>
+                <!-- Tiny candy cane beside house -->
+                <path d="M 48 40 L 48 27 A 3 3 0 0 1 53 27" fill="none" stroke="#d91b1b" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <!-- Dark green snowy bushes behind kitten -->
+              <path d="M 318 186 Q 320 166 334 166 Q 344 152 360 158 Q 374 154 380 168 L 380 186 Z" fill="#2e6f40"/>
+              <g fill="#ffffff" opacity="0.9">
+                <circle cx="332" cy="171" r="1.8"/><circle cx="350" cy="164" r="2"/><circle cx="367" cy="168" r="1.7"/>
+              </g>
+              <!-- Falling snowflakes & delicate crystals -->
+              <g fill="#ffffff" stroke="#ffffff" opacity="0.92">
+                <circle cx="242" cy="48" r="2"/><circle cx="294" cy="44" r="1.6"/><circle cx="348" cy="52" r="2.2"/>
+                <circle cx="256" cy="96" r="1.6"/><circle cx="330" cy="100" r="1.9"/><circle cx="364" cy="92" r="1.5"/>
+                <circle cx="236" cy="118" r="1.7"/><circle cx="276" cy="110" r="1.4"/><circle cx="362" cy="126" r="1.6"/>
+                <!-- Tiny crystal stars -->
+                <path d="M 294 64 L 294 74 M 289 69 L 299 69 M 290.5 65.5 L 297.5 72.5 M 297.5 65.5 L 290.5 72.5" stroke-width="1"/>
+                <path d="M 326 42 L 326 50 M 322 46 L 330 46 M 323 43 L 329 49 M 329 43 L 323 49" stroke-width="0.9"/>
+              </g>
+            </g>
+            <!-- Warm brown inner window mullions & sill -->
+            <line x1="300" y1="26" x2="300" y2="185" stroke="#bf9c80" stroke-width="4.5"/>
+            <line x1="220" y1="112" x2="380" y2="112" stroke="#bf9c80" stroke-width="3.8"/>
+            <rect x="208" y="182" width="184" height="6" rx="1.5" fill="#bfd3e6"/>
+
+            <!-- Side table & RED steaming cocoa mug with whipped cream, cookie & candy cane -->
+            <g transform="translate(80, 122)">
+              <rect x="22" y="29" width="6" height="44" fill="#996444"/>
+              <rect x="-2" y="24" width="54" height="7" rx="1.5" fill="#ab714d"/>
+              <!-- Red cocoa mug -->
+              <path d="M 30 13 C 38 13, 38 22, 30 22" fill="none" stroke="#a60f0f" stroke-width="2.8"/>
+              <rect x="9" y="8" width="21" height="17" rx="3" fill="#b81414" stroke="#8d0b0b" stroke-width="1"/>
+              <!-- Cookie peeking left -->
+              <circle cx="11" cy="5" r="5" fill="#d3965c" stroke="#9e622d" stroke-width="0.8"/>
+              <circle cx="10" cy="4" r="0.9" fill="#5e3315"/><circle cx="13" cy="6" r="0.8" fill="#5e3315"/>
+              <!-- Candy cane peeking right -->
+              <path d="M 25 8 L 30 -3 A 3 3 0 0 1 35 -1" fill="none" stroke="#fff8f0" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M 25 8 L 30 -3 A 3 3 0 0 1 35 -1" fill="none" stroke="#d91a1a" stroke-width="3.2" stroke-dasharray="2.5 2.5" stroke-linecap="butt"/>
+              <!-- Fluffy whipped cream top -->
+              <path d="M 8 9 Q 11 0 17 2 Q 21 -3 26 2 Q 30 2 31 9 Z" fill="#fffaf2"/>
+              <g fill="#7d4a26"><circle cx="15" cy="5" r="0.8"/><circle cx="21" cy="4" r="0.8"/><circle cx="25" cy="6" r="0.7"/></g>
+              <!-- Graceful ribbon of creamy steam -->
+              <path d="M 19 -1 C 10 -12, 29 -18, 18 -30 C 12 -36, 20 -42, 24 -48" fill="none" stroke="#faeae4" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+              <path d="M 19 -1 C 12 -11, 27 -18, 18 -29" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+            </g>
+
+            <!-- Soft storybook Christmas tree with 5 trailing red satin bows -->
+            <g transform="translate(414, 24)">
+              <path d="M 82 6
+                       C 74 26, 62 38, 48 48 C 56 50, 62 49, 64 52
+                       C 50 68, 36 80, 26 88 C 36 92, 46 90, 48 93
+                       C 34 110, 18 122, 8 130 C 20 134, 34 132, 38 135
+                       C 22 150, 10 158, 2 164 L 160 164
+                       C 150 154, 140 144, 128 134 C 138 131, 144 132, 152 128
+                       C 138 116, 124 102, 114 92 C 122 90, 128 90, 134 86
+                       C 120 74, 108 60, 100 50 C 108 48, 112 49, 116 46
+                       C 104 34, 92 20, 82 6 Z" fill="#207f43"/>
+              <!-- Subtle soft shadow layer -->
+              <path d="M 82 14 C 74 34, 62 48, 52 56 L 94 52 Z" fill="#176a36" opacity="0.35"/>
+              <path d="M 48 94 Q 82 104 118 92 L 106 82 Q 80 90 58 82 Z" fill="#176a36" opacity="0.28"/>
+              <!-- 5 classic trailing red satin bows -->
+              <g fill="none" stroke="#e21b1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Bow 1 top -->
+                <g transform="translate(80, 44)">
+                  <path d="M 0 0 C -10 -8 -14 4 -2 1 M 0 0 C 10 -8 14 4 2 1" fill="#e21b1b" stroke-width="1"/>
+                  <path d="M -2 2 Q -5 11 -9 16 M 2 2 Q 5 11 8 16" stroke-width="3.2"/>
+                </g>
+                <!-- Bow 2 upper-right -->
+                <g transform="translate(96, 78)">
+                  <path d="M 0 0 C -10 -8 -14 4 -2 1 M 0 0 C 10 -8 14 4 2 1" fill="#e21b1b" stroke-width="1"/>
+                  <path d="M -2 2 Q -5 11 -9 16 M 2 2 Q 5 11 8 16" stroke-width="3.2"/>
+                </g>
+                <!-- Bow 3 mid-left -->
+                <g transform="translate(56, 88)">
+                  <path d="M 0 0 C -10 -8 -14 4 -2 1 M 0 0 C 10 -8 14 4 2 1" fill="#e21b1b" stroke-width="1"/>
+                  <path d="M -2 2 Q -5 11 -9 16 M 2 2 Q 5 11 8 16" stroke-width="3.2"/>
+                </g>
+                <!-- Bow 4 lower-center -->
+                <g transform="translate(82, 122)">
+                  <path d="M 0 0 C -10 -8 -14 4 -2 1 M 0 0 C 10 -8 14 4 2 1" fill="#e21b1b" stroke-width="1"/>
+                  <path d="M -2 2 Q -5 11 -9 16 M 2 2 Q 5 11 8 16" stroke-width="3.2"/>
+                </g>
+                <!-- Bow 5 lower-left -->
+                <g transform="translate(38, 138)">
+                  <path d="M 0 0 C -10 -8 -14 4 -2 1 M 0 0 C 10 -8 14 4 2 1" fill="#e21b1b" stroke-width="1"/>
+                  <path d="M -2 2 Q -5 11 -9 16 M 2 2 Q 5 11 8 16" stroke-width="3.2"/>
+                </g>
+              </g>
+            </g>
+
+            <!-- Three authentic wrapped gifts under tree -->
+            <g transform="translate(410, 166)">
+              <!-- Left: Red & white vertical striped box -->
+              <rect x="0" y="10" width="42" height="44" fill="#d81b1b" rx="1"/>
+              <g fill="#f7efe6">
+                <rect x="5" y="10" width="4.5" height="44"/>
+                <rect x="14" y="10" width="4.5" height="44"/>
+                <rect x="23" y="10" width="4.5" height="44"/>
+                <rect x="32" y="10" width="4.5" height="44"/>
+              </g>
+              <rect x="-2" y="6" width="46" height="6" fill="#be1212" rx="1"/>
+              <!-- Center: Green diagonal striped box w/ light blue lid & white string bow -->
+              <rect x="46" y="18" width="60" height="36" fill="#f7fbf9" rx="1"/>
+              <g stroke="#116a3d" stroke-width="4.5">
+                <line x1="48" y1="22" x2="64" y2="54"/>
+                <line x1="58" y1="18" x2="76" y2="54"/>
+                <line x1="70" y1="18" x2="88" y2="54"/>
+                <line x1="82" y1="18" x2="100" y2="54"/>
+                <line x1="94" y1="18" x2="106" y2="42"/>
+              </g>
+              <rect x="44" y="14" width="64" height="6" fill="#b4cce3" rx="1"/>
+              <g fill="none" stroke="#fffdf8" stroke-width="1.8" stroke-linecap="round">
+                <path d="M 76 14 C 66 2 62 12 76 14 C 90 12 86 2 76 14 Z"/>
+                <path d="M 76 14 L 76 54"/>
+              </g>
+              <!-- Right: Tall kraft/beige gift w/ green ribbon & candy cane -->
+              <rect x="110" y="-4" width="42" height="58" fill="#e5d0b1" rx="2" transform="rotate(-4 131 25)"/>
+              <rect x="128" y="-4" width="5" height="58" fill="#207a42" transform="rotate(-4 131 25)"/>
+              <g transform="translate(131, 24)" fill="none" stroke="#207a42" stroke-width="2.6" stroke-linecap="round">
+                <path d="M 0 0 C -14 -12 -18 6 -2 2"/>
+                <path d="M 0 0 C 14 -12 18 6 2 2"/>
+                <path d="M -1 2 Q -8 14 -12 20 M 1 2 Q 8 14 12 20"/>
+              </g>
+              <path d="M 131 26 L 130 12 A 4 4 0 0 1 138 11" fill="none" stroke="#d91b1b" stroke-width="2.6" stroke-dasharray="3 2.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- Cute Santa Claus (authentic cream rope belt & green waving mitten!) -->
+            <g transform="translate(246, 86)">
+              <!-- Boots & dark pants -->
+              <rect x="28" y="98" width="16" height="16" fill="#9c2c2c"/>
+              <rect x="52" y="98" width="16" height="16" fill="#9c2c2c"/>
+              <rect x="26" y="109" width="20" height="5" rx="2" fill="#fffaf2"/>
+              <rect x="50" y="109" width="20" height="5" rx="2" fill="#fffaf2"/>
+              <ellipse cx="34" cy="118" rx="9" ry="5" fill="#5e4038"/>
+              <ellipse cx="62" cy="118" rx="9" ry="5" fill="#5e4038"/>
+              <!-- Left arm gently behind puppy -->
+              <path d="M 24 68 Q 8 82 2 96" fill="none" stroke="#dc1818" stroke-width="14" stroke-linecap="round"/>
+              <!-- Right waving arm with GREEN MITTEN -->
+              <path d="M 78 68 Q 98 62 110 46" fill="none" stroke="#dc1818" stroke-width="13" stroke-linecap="round"/>
+              <rect x="100" y="42" width="16" height="7" rx="3" transform="rotate(-32 108 45)" fill="#fffaf2"/>
+              <path d="M 110 41 C 118 32 126 36 121 46 C 118 52 110 48 110 41 Z" fill="#187a43"/>
+              <!-- Red coat -->
+              <path d="M 20 62 Q 48 52 78 62 L 84 102 L 14 102 Z" fill="#dc1818"/>
+              <!-- White fur hem -->
+              <path d="M 12 96 Q 48 103 86 96 L 86 105 Q 48 112 12 105 Z" fill="#fffaf2"/>
+              <!-- Cream rope belt with knot & hanging ends -->
+              <path d="M 18 82 Q 48 89 80 82" fill="none" stroke="#e4c398" stroke-width="3.8" stroke-linecap="round"/>
+              <circle cx="48" cy="86" r="2.8" fill="#d9b280"/>
+              <path d="M 47 88 Q 43 97 44 103 M 50 88 Q 53 96 52 102" fill="none" stroke="#e4c398" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Face & lush flowing white beard -->
+              <circle cx="48" cy="40" r="18" fill="#ffe1c9"/>
+              <path d="M 29 39 Q 25 76 48 82 Q 72 76 67 39 Q 60 47 48 44 Q 36 47 29 39 Z" fill="#fffdf9"/>
+              <!-- Mustache -->
+              <path d="M 48 44 Q 39 40 34 47 Q 42 50 48 46 Q 54 50 62 47 Q 57 40 48 44 Z" fill="#f7f3ec"/>
+              <!-- Eyes, nose, rosy cheeks -->
+              <circle cx="42" cy="37" r="1.7" fill="#3a231c"/>
+              <circle cx="54" cy="37" r="1.7" fill="#3a231c"/>
+              <circle cx="48" cy="41" r="2.6" fill="#f0aba2"/>
+              <circle cx="36" cy="41" r="3" fill="#f6bab4" opacity="0.55"/>
+              <circle cx="60" cy="41" r="3" fill="#f6bab4" opacity="0.55"/>
+              <!-- Santa hat drooping left -->
+              <path d="M 28 30 Q 42 4 64 20 L 66 30 Z" fill="#dc1818"/>
+              <path d="M 32 18 Q 18 22 14 34 L 24 34 Q 26 26 36 24 Z" fill="#dc1818"/>
+              <rect x="27" y="25" width="42" height="8" rx="4" fill="#fffdf8"/>
+              <circle cx="15" cy="35" r="5" fill="#fffdf8"/>
+            </g>
+
+            <!-- Cute Spaniel Puppy (with holly leaves on ears & red collar!) -->
+            <g transform="translate(182, 152)">
+              <!-- Fluffy tail -->
+              <path d="M 10 38 Q -2 24 4 14 Q 14 26 16 40 Z" fill="#b47542"/>
+              <!-- White & brown body -->
+              <ellipse cx="32" cy="40" rx="18" ry="15" fill="#faf4ea"/>
+              <ellipse cx="26" cy="36" rx="11" ry="8" fill="#b47542"/>
+              <!-- Legs -->
+              <rect x="24" y="42" width="7" height="16" rx="3" fill="#faf4ea"/>
+              <rect x="38" y="42" width="7" height="16" rx="3" fill="#faf4ea"/>
+              <!-- Head -->
+              <circle cx="40" cy="20" r="12" fill="#faf4ea"/>
+              <!-- Drooping fluffy brown spaniel ears -->
+              <path d="M 30 12 Q 18 24 24 40 Q 32 38 33 24 Z" fill="#a86a3a"/>
+              <path d="M 48 12 Q 60 24 54 40 Q 46 38 45 24 Z" fill="#a86a3a"/>
+              <!-- Cute little green holly leaves on top of ears -->
+              <g fill="#2e7e46">
+                <ellipse cx="28" cy="12" rx="6" ry="2.8" transform="rotate(-32 28 12)"/>
+                <ellipse cx="51" cy="12" rx="6" ry="2.8" transform="rotate(32 51 12)"/>
+              </g>
+              <!-- Red collar & gold tag -->
+              <path d="M 31 30 Q 40 35 49 30" fill="none" stroke="#cf1b1b" stroke-width="2.8"/>
+              <circle cx="40" cy="34" r="2.2" fill="#ecc460"/>
+              <!-- Face -->
+              <circle cx="36" cy="19" r="1.4" fill="#2d1911"/>
+              <circle cx="44" cy="19" r="1.4" fill="#2d1911"/>
+              <ellipse cx="40" cy="22" rx="2.1" ry="1.5" fill="#462519"/>
+            </g>
+
+            <!-- Cute White Kitten with big red bow -->
+            <g transform="translate(332, 162)">
+              <!-- Curled fluffy tail -->
+              <path d="M 10 38 Q 2 44 16 44 Q 28 44 26 38" fill="#fffdf8" stroke="#ebe1d4" stroke-width="1"/>
+              <!-- Body -->
+              <ellipse cx="20" cy="30" rx="12.5" ry="15" fill="#fffdf8"/>
+              <!-- Head -->
+              <circle cx="20" cy="14" r="10.5" fill="#fffdf8"/>
+              <polygon points="10,8 12,-2 18,5" fill="#fffdf8"/>
+              <polygon points="30,8 28,-2 22,5" fill="#fffdf8"/>
+              <polygon points="12,7 13,1 16,5" fill="#f3c5c0"/>
+              <polygon points="28,7 27,1 24,5" fill="#f3c5c0"/>
+              <!-- Big red bow on chest -->
+              <g transform="translate(20, 26)">
+                <path d="M 0 0 C -8 -6 -10 5 -1 1 M 0 0 C 8 -6 10 5 1 1" fill="#e01b1b"/>
+                <path d="M -1 2 L -5 9 M 1 2 L 5 9" stroke="#e01b1b" stroke-width="2.4" stroke-linecap="round"/>
+                <circle r="2" fill="#b81010"/>
+              </g>
+              <circle cx="16" cy="13" r="1.4" fill="#3a231c"/>
+              <circle cx="24" cy="13" r="1.4" fill="#3a231c"/>
+              <polygon points="19,16 21,16 20,18" fill="#eba0a0"/>
+            </g>
+
+            <!-- Draped string lights: pink, yellow, green, pale-blue teardrop bulbs -->
+            <path d="M 0 14 Q 90 36 180 22 Q 280 40 370 22 Q 480 42 600 18" fill="none" stroke="#1e2438" stroke-width="1.6"/>
+            <g>
+              <path d="M 32 23 C 27 31 32 37 32 37 C 32 37 37 31 32 23 Z" fill="#f29fa5"/>
+              <path d="M 78 27 C 73 35 78 41 78 41 C 78 41 83 35 78 27 Z" fill="#f4d43b"/>
+              <path d="M 126 28 C 121 36 126 42 126 42 C 126 42 131 36 126 28 Z" fill="#2c7f43"/>
+              <path d="M 176 23 C 171 31 176 37 176 37 C 176 37 181 31 176 23 Z" fill="#c7dcf0"/>
+              <path d="M 228 29 C 223 37 228 43 228 43 C 228 43 233 37 228 29 Z" fill="#f29fa5"/>
+              <path d="M 282 32 C 277 40 282 46 282 46 C 282 46 287 40 282 32 Z" fill="#f4d43b"/>
+              <path d="M 332 27 C 327 35 332 41 332 41 C 332 41 337 35 332 27 Z" fill="#2c7f43"/>
+              <path d="M 382 23 C 377 31 382 37 382 37 C 382 37 387 31 382 23 Z" fill="#c7dcf0"/>
+              <path d="M 434 29 C 429 37 434 43 434 43 C 434 43 439 37 434 29 Z" fill="#f29fa5"/>
+              <path d="M 488 30 C 483 38 488 44 488 44 C 488 44 493 38 488 30 Z" fill="#f4d43b"/>
+              <path d="M 544 26 C 539 34 544 40 544 40 C 544 40 549 34 544 26 Z" fill="#2c7f43"/>
+              <path d="M 588 19 C 583 27 588 33 588 33 C 588 33 593 27 588 19 Z" fill="#c7dcf0"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Tray with all 24 authentic boxes -->
+        <div class="calendar-base">
+          <div class="tray-rim">
+            <div class="tray-grid" id="calendarGrid" aria-label="24 Advent Kutusu"></div>
+          </div>
+          <div class="tray-front-wall"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM: Spinning Wheel -->
+    <section class="wheel-stage" aria-label="Çark">
+      <div class="wheel-hint" id="wheelHint">Çarkı çevir — sıradaki kutu yukarıdan ekranına uçsun!</div>
+
+      <div class="wheel-wrapper" id="wheelWrapper">
+        <!-- Pointer -->
+        <svg class="wheel-pointer" id="wheelPointer" viewBox="0 0 36 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="ptrGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#a80c0c"/>
+              <stop offset="48%" stop-color="#f02c2c"/>
+              <stop offset="100%" stop-color="#9e0b0b"/>
+            </linearGradient>
+          </defs>
+          <path d="M 18 42 L 4 14 A 14 14 0 1 1 32 14 Z" fill="url(#ptrGrad)" stroke="#f3d47d" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="18" cy="14" r="5" fill="#f3d47d"/>
+        </svg>
+
+        <!-- Rim + Canvas -->
+        <div class="wheel-rim">
+          <div class="wheel-rim-inner">
+            <canvas id="wheelCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Tiny twinkling rim bulbs injected via JS -->
+        <div class="rim-lights" id="rimLights" aria-hidden="true"></div>
+
+        <!-- Center Spin Button -->
+        <button type="button" class="spin-btn ready" id="spinBtn" aria-label="Çarkı Çevir">
+          <span>ÇEVİR</span>
+          <span class="spin-sub" id="spinSub">24 KUTU</span>
+        </button>
+      </div>
+
+      <!-- Completion Banner (hidden until all 24 opened) -->
+      <div class="complete-card" id="completeCard" hidden>
+        <h2>🎄 Tüm Kutular Açıldı!</h2>
+        <p>24 sürpriz kutunun hepsi sırayla açıldı. Yeniden başlamak istersen sıfırlayabilirsin.</p>
+        <button type="button" class="reveal-btn" id="completeResetBtn">↺ Baştan Başla</button>
+      </div>
+    </section>
+
+    <!-- Opened Boxes History Strip -->
+    <section class="history-panel" aria-label="Açılan kutular sırası">
+      <div class="history-header">
+        <span>Açılan Kutular (Çıkış Sırası)</span>
+        <span id="historyCount">0 / 24</span>
+      </div>
+      <div class="history-list" id="historyList">
+        <span class="history-empty">Henüz kutu açılmadı. Çarkı çevirerek ilk sürprizi aç!</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reveal Overlay (Flying box lands here!) -->
+  <div class="reveal-overlay" id="revealOverlay" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
+    <div class="reveal-spotlight"></div>
+    <div class="reveal-target" id="revealTarget"></div>
+    <div class="reveal-caption" id="revealCaption">
+      <span class="reveal-order-badge" id="revealOrderBadge">1. Çekiliş</span>
+      <h2 class="reveal-title" id="revealTitle">4 Numaralı Kutu!</h2>
+      <p class="reveal-note" id="revealNote" hidden></p>
+      <button type="button" class="reveal-btn" id="revealCloseBtn">Harika! Devam Et</button>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Dialog -->
+  <div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-modal="true">
+    <div class="confirm-box">
+      <h3>Tüm Kutuları Sıfırla?</h3>
+      <p>Açılmış kutular ve çıkış sırası silinecek, 24 kutunun tamamı tekrar çarka ve takvime eklenecek.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary" id="cancelResetBtn">Vazgeç</button>
+        <button type="button" class="btn-danger" id="confirmResetBtn">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ======================================================================
+     *  ADVENT CALENDAR VERİ TABANI (Siteye entegre ederken kolayca düzenle)
+     *  - id: Kutu numarası (1–24)
+     *  - theme: 'red' | 'green' | 'cream' | 'blue'
+     *  - rect: [x%, y%, w%, h%] — 100×62 oranındaki gerçek kutu yerleşimi
+     *  - note: İsteğe bağlı hediye/mesaj notu (boş bırakılırsa gösterilmez)
+     * ======================================================================
+     */
+    const STORAGE_KEY = 'advent_calendar_wheel_state_v2';
+
+    // Exact draw sequence (no gift contents stored here)
+    const DRAW_SEQUENCE = [
+      { id: 18, alsoOpen: [11, 1, 20, 2] },
+      { id: 10 },
+      { id: 14 },
+      { id: 21 },
+      { id: 17 },
+      { id: 15 },
+      { id: 13 },
+      { id: 16 },
+      { id: 19 },
+      { id: 24 },
+      { id: 3 },
+      { id: 9, alsoOpen: [4] },
+      { id: 22 },
+      { id: 6 },
+      { id: 7, alsoOpen: [8] },
+      { id: 12 },
+      { id: 23 },
+      { id: 5 },
+    ];
+
+    const BOX_DATA = [
+      // LEFT COLUMN (x: 0–30)
+      { id: 15, theme: 'cream', rect: [0, 0, 30, 9.2], note: '' },
+      { id: 7,  theme: 'green', rect: [0, 9.2, 30, 8.8], note: '' },
+      { id: 9,  theme: 'cream', rect: [0, 18.0, 30, 9.5], note: '' },
+      // Originally removed in product photo (fit neatly between 9 & 14)
+      { id: 16, theme: 'green', rect: [0, 27.5, 30, 9.5], note: '' },
+      { id: 11, theme: 'red',   rect: [0, 37.0, 30, 8.2], note: '' },
+      { id: 14, theme: 'blue',  rect: [0, 45.2, 30, 16.8], note: '' },
+
+      // CENTER COLUMN (x: 30–67)
+      { id: 8,  theme: 'red',   rect: [30, 0, 15, 18.0], note: '' },
+      { id: 13, theme: 'blue',  rect: [45, 0, 15, 18.0], note: '' },
+      { id: 5,  theme: 'green', rect: [60, 0, 7, 18.0], note: '' },
+      { id: 1,  theme: 'green', rect: [30, 18.0, 37, 9.5], note: '' },
+      { id: 6,  theme: 'blue',  rect: [30, 27.5, 9, 15.0], note: '' },
+      { id: 20, theme: 'cream', rect: [39, 27.5, 28, 7.5], note: '' },
+      { id: 23, theme: 'red',   rect: [39, 35.0, 28, 7.5], note: '' },
+      { id: 17, theme: 'cream', rect: [30, 42.5, 37, 7.5], note: '' },
+      { id: 21, theme: 'red',   rect: [30, 50.0, 19, 12.0], note: '' },
+      // Originally removed in product photo (fits front-center gap)
+      { id: 19, theme: 'blue',  rect: [49, 50.0, 18, 12.0], note: '' },
+
+      // RIGHT COLUMN (x: 67–100)
+      { id: 18, theme: 'red',   rect: [67, 0, 33, 9.2], note: '' },
+      { id: 2,  theme: 'cream', rect: [67, 9.2, 33, 8.8], note: '' },
+      { id: 22, theme: 'red',   rect: [67, 18.0, 33, 9.5], note: '' },
+      { id: 4,  theme: 'green', rect: [67, 27.5, 11, 15.0], note: '' },
+      { id: 3,  theme: 'blue',  rect: [78, 27.5, 8.5, 15.0], note: '' },
+      { id: 12, theme: 'cream', rect: [86.5, 27.5, 13.5, 15.0], note: '' },
+      { id: 10, theme: 'red',   rect: [67, 42.5, 33, 7.5], note: '' },
+      { id: 24, theme: 'green', rect: [67, 50.0, 33, 12.0], note: '' },
+    ];
+
+    const THEME_COLORS = {
+      red:   { bg: '#d91a1a', dark: '#ae1010', text: '#f6d88a', num: '#f4d37d' },
+      green: { bg: '#0d6f40', dark: '#08522f', text: '#f6d88a', num: '#f0cf78' },
+      cream: { bg: '#f4ebd9', dark: '#e4d5b9', text: '#a37723', num: '#b5862e' },
+      blue:  { bg: '#9cb3cf', dark: '#7c96b6', text: '#f9e39e', num: '#b4872c' },
+    };
+
+    /**
+     * Her kutu (1–24) için gerçek kutudaki karakter/sembollere benzer vektör çizim üretir.
+     */
+    function makeSymbols() {
+      const leaf = (rot, col = '#1f6b3a') => `<path transform="rotate(${rot})" d="M0 0 C 6 -10 20 -14 34 -8 C 26 -2 30 6 22 10 C 14 4 6 6 0 0 Z" fill="${col}"/>`;
+      const YG = '#a9c63c';   // gerçek kutudaki sarımsı yeşil ökseotu yaprağı
+      const RED = '#d81f26';
+
+      // 15: koyu yeşil, sivri uçlu çobanpüskülü yaprakları + kırmızı yemişler
+      const spiky = (rot) => `<path transform="rotate(${rot})" d="M0 0 L10 -9 L14 -3 L24 -8 L25 0 L34 3 L24 8 L22 15 L12 9 L5 14 Z" fill="#17502f"/>`;
+      const holly = `${spiky(-30)}${spiky(205)}<circle cx="-2" cy="4" r="6" fill="${RED}"/><circle cx="8" cy="8" r="5" fill="${RED}"/>`;
+
+      // 5: üstte kırmızı fiyonk, altında beyaz yemişli sarı-yeşil ökseotu
+      const bowRed = (sc = 1) => `<g transform="scale(${sc})" fill="${RED}"><path d="M0 0 C-14-12 -20 6 -2 3 M0 0 C14-12 20 6 2 3"/><circle r="3.6" fill="#a8141b"/><path d="M-2 4 L-8 16 M2 4 L8 16" stroke="${RED}" stroke-width="3.6" stroke-linecap="round"/></g>`;
+      const mistletoe = `
+        <g transform="translate(0,-26)">${bowRed(1)}</g>
+        <path d="M-34 14 Q0 2 34 8" fill="none" stroke="#c6d56a" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(-8,8) rotate(200)">${leaf(0, YG)}</g><g transform="translate(6,6) rotate(-25)">${leaf(0, YG)}</g><g transform="translate(-2,10) rotate(80)">${leaf(0, YG)}</g>
+        <circle cx="-14" cy="8" r="6" fill="#fffdf6"/><circle cx="-2" cy="4" r="6.4" fill="#fffdf6"/><circle cx="12" cy="6" r="6" fill="#fffdf6"/><circle cx="24" cy="10" r="5" fill="#fffdf6"/><circle cx="-4" cy="16" r="5" fill="#f4eede"/>`;
+
+      // 8: yavru penguen — koyu kahve kafa, büyük beyaz yüz maskesi, kırmızı atkı
+      const penguin = `
+        <ellipse cx="-14" cy="46" rx="9" ry="4" fill="#fff3e0"/><ellipse cx="14" cy="46" rx="9" ry="4" fill="#fff3e0"/>
+        <ellipse cx="-24" cy="26" rx="8" ry="14" fill="#33231f" transform="rotate(18 -24 26)"/><ellipse cx="24" cy="26" rx="8" ry="14" fill="#33231f" transform="rotate(-18 24 26)"/>
+        <ellipse cx="0" cy="28" rx="22" ry="20" fill="#33231f"/>
+        <ellipse cx="0" cy="32" rx="15" ry="15" fill="#fffdfa"/>
+        <ellipse cx="0" cy="-6" rx="38" ry="30" fill="#33231f"/>
+        <path d="M-35 4 Q-30 -10 -14 -8 Q0 -2 14 -8 Q30 -10 35 4 Q30 20 0 20 Q-30 20 -35 4Z" fill="#fffdfa"/>
+        <ellipse cx="-14" cy="0" rx="10" ry="8.4" fill="#fff"/><ellipse cx="14" cy="0" rx="10" ry="8.4" fill="#fff"/>
+        <ellipse cx="-12" cy="1" rx="5.4" ry="5.8" fill="#1a1417"/><ellipse cx="16" cy="1" rx="5.4" ry="5.8" fill="#1a1417"/>
+        <circle cx="-10.5" cy="-1" r="1.8" fill="#fff"/><circle cx="17.5" cy="-1" r="1.8" fill="#fff"/>
+        <path d="M-4 8 L4 8 L0 13 Z" fill="#f2a23a"/>
+        <path d="M-26 22 Q0 32 26 22 L26 30 Q0 40 -26 30 Z" fill="${RED}"/><path d="M10 32 L14 48 L22 46 L19 30 Z" fill="${RED}"/>`;
+
+      // 13: iglu — kirli beyaz kubbe, küçük mavi kapı, kar noktaları
+      const igloo = `
+        <path d="M-46 24 A46 42 0 0 1 46 24 Z" fill="#efe9de"/>
+        <path d="M-9 24 V6 A9 9 0 0 1 9 6 V24 Z" fill="#9db4d6"/>
+        <path d="M-32 0 Q0 -10 32 0 M-40 12 H-14 M14 12 H40" stroke="#d9d0c0" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="-50" cy="-22" r="2.2" fill="#fff"/><circle cx="52" cy="-4" r="2.2" fill="#fff"/><circle cx="44" cy="-30" r="1.8" fill="#fff"/>`;
+
+      // 2: açık mavi hediye, koyu kırmızı kurdele, solda siyahımsı yaprak
+      const gift = `
+        <rect x="-26" y="-14" width="52" height="42" fill="#a9c8e6"/>
+        <rect x="-26" y="-16" width="52" height="9" fill="#93b6dc"/>
+        <rect x="-3.5" y="-16" width="7" height="44" fill="#8b1a1f"/><rect x="-26" y="4" width="52" height="7" fill="#8b1a1f"/>
+        <path d="M-26 -2 L-8 -10 L-8 6 Z" fill="#1d2430" opacity=".85"/><path d="M-26 -2 L-34 -8" stroke="#1d2430" stroke-width="3" stroke-linecap="round"/>`;
+
+      // 1: cupcake — kırmızı kağıt (yeşil noktalı), krem krema, bastón şeker çubuğu
+      const cupcake = `
+        <path d="M-26 8 L26 8 L19 38 L-19 38 Z" fill="${RED}"/>
+        <circle cx="-8" cy="24" r="2.4" fill="#2f8a52"/><circle cx="8" cy="24" r="2.4" fill="#2f8a52"/>
+        <path d="M-32 10 Q-34 -6 -18 -6 Q-18 -22 -2 -20 Q12 -26 20 -12 Q36 -8 30 10 Z" fill="#fff6e6"/>
+        <path d="M-20 0 Q-6 8 10 -2 M-12 -12 Q2 -4 14 -12" fill="none" stroke="#efdcc2" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M-6 -16 L-18 -40" stroke="#e8707c" stroke-width="3.4" stroke-linecap="round"/><circle cx="-19" cy="-42" r="4" fill="#f4a3ac"/>`;
+
+      // 6: yumuşak yuvarlak uçlu kar tanesi
+      const snowflake = (() => {
+        let a = '';
+        for (let d = 0; d < 360; d += 60) {
+          a += `<g transform="rotate(${d})"><path d="M0 0 V-40" stroke="#f4f7fc" stroke-width="5" stroke-linecap="round"/><path d="M0 -24 L-12 -34 M0 -24 L12 -34" stroke="#f4f7fc" stroke-width="4.4" stroke-linecap="round"/><circle cx="0" cy="-42" r="5.4" fill="#fbfdff"/><circle cx="-13" cy="-36" r="4" fill="#fbfdff"/><circle cx="13" cy="-36" r="4" fill="#fbfdff"/></g>`;
+        }
+        return a + '<circle r="8" fill="#fff"/>';
+      })();
+
+      // 17: beyaz hediye, kırmızı ince dikey çizgiler, üstte yeşil fiyonk/yaprak
+      const stripedGift = `
+        <rect x="-26" y="-6" width="52" height="38" fill="#fffaf4"/>
+        ${Array.from({length: 11}, (_, i) => `<rect x="${-25 + i * 5}" y="-6" width="2.6" height="38" fill="#d6252d"/>`).join('')}
+        <path d="M-28 -6 H28" stroke="#fffaf4" stroke-width="3"/>
+        <g transform="translate(0,-8)"><path d="M0 0 C-14 -12 -22 2 -4 2 M0 0 C14 -12 22 2 4 2" fill="#1f6b3a"/><circle r="3" fill="#17502f"/></g>`;
+
+      // 4: YATAY bastón şeker (sağda kıvrımlı)
+      const candyCane = `
+        <path d="M-44 10 H18 A17 17 0 0 0 18 -24" fill="none" stroke="#fffdf9" stroke-width="13" stroke-linecap="round"/>
+        <path d="M-44 10 H18 A17 17 0 0 0 18 -24" fill="none" stroke="${RED}" stroke-width="13" stroke-dasharray="7 9" stroke-linecap="butt"/>
+        <circle cx="-38" cy="14" r="3" fill="#1f6b3a"/>`;
+
+      // 10: koyu yeşil çam dalı (gerçekte de koyu)
+      const sprig = `
+        <path d="M-40 12 Q0 0 42 -14" fill="none" stroke="#1e5434" stroke-width="2.6" stroke-linecap="round"/>
+        ${[-30, -20, -10, 0, 10, 20, 30].map(x => { const y = 12 - (x + 40) * 0.16; return `<path d="M${x} ${y} l-7 -15 M${x} ${y} l-4 14" stroke="#1e5434" stroke-width="3.4" stroke-linecap="round"/>`; }).join('')}
+        <circle cx="30" cy="-12" r="3" fill="#8f1c22"/>`;
+
+      // 14: kardan adam — gri-mavi bere, kırmızı atkı, çöp kollar
+      const snowman = `
+        <ellipse cx="0" cy="26" rx="26" ry="20" fill="#fffefb"/>
+        <ellipse cx="0" cy="-8" rx="24" ry="19" fill="#fffefb"/>
+        <path d="M-23 -14 A23 21 0 0 1 23 -14 Z" fill="#a9bad6"/><rect x="-25" y="-17" width="50" height="8" rx="4" fill="#8da2c6"/><circle cx="0" cy="-36" r="5.4" fill="#b9c8e0"/>
+        <ellipse cx="-9" cy="-6" rx="5" ry="5.4" fill="#1d1d26"/><ellipse cx="10" cy="-6" rx="5" ry="5.4" fill="#1d1d26"/>
+        <circle cx="-8" cy="-8" r="1.6" fill="#fff"/><circle cx="11" cy="-8" r="1.6" fill="#fff"/>
+        <path d="M-2 0 L11 3 L-2 6 Z" fill="#f2a23a"/>
+        <path d="M-26 8 Q0 20 26 8 L26 17 Q0 29 -26 17 Z" fill="${RED}"/><path d="M12 18 L17 38 L26 36 L21 16 Z" fill="${RED}"/>
+        <circle cx="-4" cy="30" r="2.4" fill="#2a2f4a"/><circle cx="6" cy="38" r="2.4" fill="#2a2f4a"/>
+        <path d="M24 22 L42 16 M38 16 l4 -5 M38 16 l6 2" stroke="#8a5a34" stroke-width="2.6" stroke-linecap="round"/><path d="M-24 22 L-40 14" stroke="#8a5a34" stroke-width="2.6" stroke-linecap="round"/>`;
+
+      // 24: yavru Noel Baba — kocaman kafa/sakal, minik kırmızı beden
+      const santa = `
+        <ellipse cx="-30" cy="34" rx="10" ry="6" fill="#d6252d" transform="rotate(-24 -30 34)"/><ellipse cx="30" cy="34" rx="10" ry="6" fill="#d6252d" transform="rotate(24 30 34)"/>
+        <rect x="-40" y="30" width="16" height="5" rx="2.5" fill="#fffefb" transform="rotate(-24 -32 32)"/><rect x="24" y="30" width="16" height="5" rx="2.5" fill="#fffefb" transform="rotate(24 32 32)"/>
+        <path d="M-24 40 Q0 30 24 40 L24 46 L-24 46 Z" fill="#d6252d"/><rect x="-28" y="42" width="56" height="7" rx="3.5" fill="#fffefb"/>
+        <ellipse cx="0" cy="8" rx="36" ry="36" fill="#fffefb"/>
+        <path d="M-32 -8 Q-30 -46 2 -48 Q30 -46 32 -8 Z" fill="#c9202a"/>
+        <circle cx="28" cy="-42" r="8" fill="#fffefb"/>
+        <rect x="-32" y="-12" width="64" height="9" rx="4.5" fill="#fffefb"/>
+        <ellipse cx="0" cy="-3" rx="22" ry="11" fill="#f3d2b3"/>
+        <ellipse cx="-10" cy="-4" rx="5.6" ry="5.2" fill="#2a1f22"/><ellipse cx="10" cy="-4" rx="5.6" ry="5.2" fill="#2a1f22"/>
+        <circle cx="-8.5" cy="-5.8" r="1.8" fill="#fff"/><circle cx="11.5" cy="-5.8" r="1.8" fill="#fff"/>
+        <ellipse cx="0" cy="3" rx="3.6" ry="2.8" fill="#e9a79a"/>
+        <circle cx="-19" cy="3" r="3.4" fill="#f2a89b" opacity=".75"/><circle cx="19" cy="3" r="3.4" fill="#f2a89b" opacity=".75"/>`;
+
+      // 16: geyik yavrusu
+      const reindeer = `
+        <path d="M-30 18 Q-34 34 -24 40 L8 40 Q18 34 14 20 Z" fill="#b5602a"/>
+        <circle cx="-10" cy="30" r="2.4" fill="#fff4e4"/><circle cx="0" cy="34" r="2.2" fill="#fff4e4"/><circle cx="-20" cy="34" r="2" fill="#fff4e4"/>
+        <path d="M-32 22 L-40 16 L-30 14 Z" fill="#fff4e4"/>
+        <path d="M-12 -18 L-18 -38 M-14 -30 L-24 -32 M-2 -20 L-2 -40 M-2 -32 L8 -38" stroke="#efdcb6" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+        <path d="M-26 -10 L-40 -22 L-36 -2 Z" fill="#c26e36"/><path d="M-26 -8 L-36 -17 L-33 -4 Z" fill="#f2b8a8"/>
+        <path d="M22 -10 L36 -24 L38 -2 Z" fill="#c26e36"/><path d="M22 -8 L32 -18 L34 -4 Z" fill="#f2b8a8"/>
+        <ellipse cx="0" cy="8" rx="30" ry="26" fill="#c26e36"/>
+        <ellipse cx="2" cy="20" rx="13" ry="9" fill="#fff4e4"/>
+        <ellipse cx="2" cy="16" rx="5" ry="3.4" fill="#5b3220"/>
+        <ellipse cx="-12" cy="2" rx="7.4" ry="8.6" fill="#241a22"/><ellipse cx="16" cy="2" rx="7.4" ry="8.6" fill="#241a22"/>
+        <circle cx="-10" cy="-1" r="2.6" fill="#fff"/><circle cx="18" cy="-1" r="2.6" fill="#fff"/><circle cx="-14" cy="5" r="1.2" fill="#fff"/><circle cx="14" cy="5" r="1.2" fill="#fff"/>
+        <circle cx="-22" cy="12" r="3.4" fill="#f2a597" opacity=".8"/><circle cx="26" cy="12" r="3.4" fill="#f2a597" opacity=".8"/>
+        <g fill="#fff4e4"><circle cx="-6" cy="-16" r="3"/><circle cx="4" cy="-18" r="3"/><circle cx="12" cy="-14" r="2.6"/></g>
+        <circle cx="22" cy="36" r="6" fill="#2f8a52"/><circle cx="22" cy="40" r="2.6" fill="#e6bc55"/>`;
+
+      // 19: karlı süslü çam
+      const tree = `
+        <rect x="-4" y="36" width="8" height="10" fill="#6b4a2c"/>
+        <path d="M0 -44 C-4 -32 -12 -24 -16 -18 C-10 -17 -8 -18 -8 -16 C-16 -6 -24 0 -26 4 C-18 5 -16 4 -14 5 C-22 16 -34 22 -38 26 C-26 28 -22 26 -20 28 C-28 36 -36 38 -40 40 L40 40 C36 38 28 36 20 28 C22 26 26 28 38 26 C34 22 22 16 14 5 C16 4 18 5 26 4 C24 0 16 -6 8 -16 C8 -18 10 -17 16 -18 C12 -24 4 -32 0 -44 Z" fill="#167a45"/>
+        <path d="M-18 -16 Q-8 -22 4 -18 M-26 4 Q-10 -4 6 2 M-32 24 Q-12 16 8 22 M-16 34 Q0 28 20 34" fill="none" stroke="#fffefb" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="-4" cy="-6" r="3.8" fill="#d6252d"/><circle cx="8" cy="12" r="4" fill="#f4a9bd"/><circle cx="-14" cy="14" r="3.8" fill="#9fc0e8"/><circle cx="14" cy="30" r="3.6" fill="#d6252d"/><circle cx="-20" cy="30" r="3.4" fill="#f4a9bd"/>
+        <path d="M0 -56 L3 -48 L12 -48 L5 -43 L8 -35 L0 -40 L-8 -35 L-5 -43 L-12 -48 L-3 -48 Z" fill="#f0c04c" transform="translate(0,6) scale(.8)"/>`;
+
+      // 9: portakal dilimi + çam dalı
+      const orange = `
+        <path d="M-32 6 A32 32 0 0 1 32 6 Z" fill="#f4a21c" stroke="#e08a0a" stroke-width="2"/>
+        <path d="M0 6 L0 -26 M0 6 L-22 -19 M0 6 L22 -19" stroke="#ffd27a" stroke-width="2.4" stroke-linecap="round"/>
+        <g stroke="#2a7a47" stroke-width="2.6" stroke-linecap="round"><path d="M12 -2 L40 -26 M16 4 L44 -6 M18 10 L44 12 M8 -4 L26 -34 M22 -6 L38 -34"/></g>`;
+
+      // pembe ince fiyonk (22)
+      const bowPink = `<g fill="none" stroke="#ffb9c2" stroke-width="2.4" stroke-linecap="round"><path d="M0 0 C-14-14 -22 4 -2 3 M0 0 C14-14 22 4 2 3"/><path d="M-2 4 L-12 30 M2 4 L12 30 M0 4 L0 34"/></g>`;
+      const mistle22 = `<g transform="translate(-6,0) rotate(200)">${leaf(0, YG)}</g><g transform="translate(6,0) rotate(-25)">${leaf(0, YG)}</g><circle cx="-8" cy="-2" r="5.4" fill="#fffdf6"/><circle cx="4" cy="-4" r="5.4" fill="#fffdf6"/><circle cx="14" cy="0" r="4.6" fill="#fffdf6"/>`;
+      const sym22 = `<g transform="translate(-14,0)">${mistle22}</g><g transform="translate(22,-6) scale(.9)">${bowPink}</g>`;
+      // 23: kalp etiketi + yaprak
+      const heartTag = `<path d="M0 22 C-26 4 -22 -14 -10 -14 C-4 -14 0 -8 0 -8 C0 -8 4 -14 10 -14 C22 -14 26 4 0 22 Z" fill="#fffaf2"/><circle cx="0" cy="-2" r="3.6" fill="#f0e4d4"/>`;
+      const sym23 = `<g transform="translate(-10,6)">${heartTag}</g><g transform="translate(18,-2) rotate(-12)">${leaf(0, '#2f8a52')}</g><g transform="translate(18,-2) rotate(-160)">${leaf(0, '#2f8a52')}</g><circle cx="16" cy="-2" r="4.4" fill="${RED}"/>`;
+
+      return {leaf, holly, mistletoe, penguin, igloo, gift, cupcake, snowflake, stripedGift, candyCane, sprig, snowman, santa, reindeer, tree, orange, bowPink, mistle22, heartTag, sym22, sym23};
+    }
+    const SYM = makeSymbols();
+    const WHEEL_SYM = {1:"cupcake",2:"gift",4:"candyCane",5:"mistletoe",6:"snowflake",8:"penguin",9:"orange",10:"sprig",13:"igloo",14:"snowman",15:"holly",16:"reindeer",17:"stripedGift",19:"tree",22:"sym22",23:"sym23",24:"santa"};
+
+    function buildBoxSVG(box) {
+      const id = box.id;
+      const [, , w, h] = box.rect;
+      const vw = Math.round(w * 10);
+      const vh = Math.round(h * 10);
+      const light = (box.theme === 'cream' || box.theme === 'blue');
+      const gold = light ? '#cf8f3e' : '#efc06a';
+      const S = Math.min(vw, vh);
+      const {leaf, holly, mistletoe, penguin, igloo, gift, cupcake, snowflake, stripedGift, candyCane, sprig, snowman, santa, reindeer, tree, orange, bowPink, mistle22, heartTag} = SYM;
+
+      const num = (x, y, size) => `<text x="${x}" y="${y}" font-family="'Quicksand','Poppins',-apple-system,sans-serif" font-weight="600" font-size="${size}" fill="${gold}" text-anchor="middle" dominant-baseline="central">${id}</text>`;
+      const sym = (g, cx, cy, f) => `<g transform="translate(${cx},${cy}) scale(${(S / 100 * f).toFixed(3)})">${g}</g>`;
+      const line = (y, stroke, sw = 2) => `<path d="M${vw * 0.03} ${y} L${vw * 0.97} ${y}" stroke="${stroke}" stroke-width="${sw}" opacity=".95"/>`;
+
+      let inner = '';
+      switch (id) {
+        case 1:  inner = num(vw * 0.16, vh * 0.45, vh * 0.4) + sym(cupcake, vw * 0.9, vh * 0.56, 0.85); break;
+        case 2:  inner = num(vw * 0.27, vh * 0.5, vh * 0.44) + sym(gift, vw * 0.84, vh * 0.52, 0.95); break;
+        case 3:  inner = num(vw * 0.5, vh * 0.3, vw * 0.36); break;
+        case 4:  inner = sym(candyCane, vw * 0.47, vh * 0.34, vw / 100 * 0.78 * 100 / S) + num(vw * 0.45, vh * 0.78, vw * 0.28); break;
+        case 5:  inner = num(vw * 0.32, vh * 0.1, vw * 0.3) + sym(mistletoe, vw * 0.5, vh * 0.42, vw / S * 0.95); break;
+        case 6:  inner = num(vw * 0.5, vh * 0.17, vw * 0.3) + sym(snowflake, vw * 0.5, vh * 0.62, vw / S * 0.72); break;
+        case 7:  inner = num(vw * 0.42, vh * 0.48, vh * 0.42); break;
+        case 8:  inner = sym(penguin, vw * 0.4, vh * 0.55, vw / S * 0.8) + num(vw * 0.83, vh * 0.2, vw * 0.15); break;
+        case 9:  inner = num(vw * 0.07, vh * 0.55, vh * 0.4) + sym(orange, vw * 0.9, vh * 0.58, 0.8); break;
+        case 10: inner = num(vw * 0.45, vh * 0.5, vh * 0.5) + sym(sprig, vw * 0.85, vh * 0.55, 1.0); break;
+        case 11: inner = num(vw * 0.3, vh * 0.5, vh * 0.46); break;
+        case 12: inner = num(vw * 0.5, vh * 0.3, vw * 0.3); break;
+        case 13: inner = sym(igloo, vw * 0.5, vh * 0.33, vw / S * 0.9) + num(vw * 0.5, vh * 0.8, vw * 0.17); break;
+        case 14: inner = num(vw * 0.09, vh * 0.35, vh * 0.17) + sym(snowman, vw * 0.7, vh * 0.5, 0.78); break;
+        case 15: inner = sym(holly, vw * 0.08, vh * 0.38, 0.85) + num(vw * 0.68, vh * 0.52, vh * 0.42); break;
+        case 16: inner = sym(reindeer, vw * 0.2, vh * 0.55, 0.92) + num(vw * 0.8, vh * 0.55, vh * 0.42); break;
+        case 17: inner = sym(stripedGift, vw * 0.1, vh * 0.45, 1.0) + num(vw * 0.78, vh * 0.6, vh * 0.44); break;
+        case 18: inner = num(vw * 0.55, vh * 0.42, vh * 0.42); break;
+        case 19: inner = sym(tree, vw * 0.3, vh * 0.55, 0.98) + num(vw * 0.74, vh * 0.3, vh * 0.26); break;
+        case 20: inner = num(vw * 0.5, vh * 0.5, vh * 0.5); break;
+        case 21: inner = num(vw * 0.5, vh * 0.5, vh * 0.34); break;
+        case 22: inner = num(vw * 0.1, vh * 0.2, vh * 0.3) + line(vh * 0.4, '#ffc9cd', 1.8) +
+          sym(mistle22, vw * 0.74, vh * 0.4, 0.9) + sym(bowPink, vw * 0.87, vh * 0.4, 0.9); break;
+        case 23: inner = num(vw * 0.1, vh * 0.22, vh * 0.34) + line(vh * 0.5, '#ffe0e2', 1.8) +
+          `<path d="M${vw * 0.77} ${vh * 0.5} V${vh * 0.62}" stroke="#ffe0e2" stroke-width="1.6"/>` +
+          sym(heartTag, vw * 0.77, vh * 0.74, 0.6) + sym(`<g transform="rotate(-12)">${leaf(0, '#2f8a52')}</g><g transform="rotate(-165)">${leaf(0, '#2f8a52')}</g><circle r="4.4" fill="#d81f26"/>`, vw * 0.86, vh * 0.5, 0.85); break;
+        case 24: inner = sym(santa, vw * 0.2, vh * 0.5, 0.88) + num(vw * 0.78, vh * 0.55, vh * 0.42); break;
+      }
+
+      return `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+    }
+
+    // ============ STATE ============
+    let openedOrder = [];  // All box ids opened/removed from calendar & wheel
+    let drawnHistory = []; // Only the box ids actually revealed on screen, in spin order
+    let isSpinning = false;
+    let wheelAngle = 0; // Current rotation in radians
+    let showNumbersOnWheel = false;
+    let currentRevealBoxId = null;
+
+    // DOM refs
+    const calendarGrid = document.getElementById('calendarGrid');
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const ctx = wheelCanvas.getContext('2d');
+    const wheelPointer = document.getElementById('wheelPointer');
+    const spinBtn = document.getElementById('spinBtn');
+    const spinSub = document.getElementById('spinSub');
+    const wheelWrapper = document.getElementById('wheelWrapper');
+    const wheelHint = document.getElementById('wheelHint');
+    const remainingText = document.getElementById('remainingText');
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    const resetBtn = document.getElementById('resetBtn');
+    const completeCard = document.getElementById('completeCard');
+    const completeResetBtn = document.getElementById('completeResetBtn');
+    const revealOverlay = document.getElementById('revealOverlay');
+    const revealTarget = document.getElementById('revealTarget');
+    const revealOrderBadge = document.getElementById('revealOrderBadge');
+    const revealTitle = document.getElementById('revealTitle');
+    const revealNote = document.getElementById('revealNote');
+    const revealCloseBtn = document.getElementById('revealCloseBtn');
+    const confirmOverlay = document.getElementById('confirmOverlay');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    // Load persisted state
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.openedOrder)) {
+          const validIds = new Set(BOX_DATA.map(b => b.id));
+          openedOrder = [...new Set(parsed.openedOrder.filter(id => validIds.has(id)))];
+        }
+        if (Array.isArray(parsed.drawnHistory)) {
+          const validIds = new Set(BOX_DATA.map(b => b.id));
+          drawnHistory = [...new Set(parsed.drawnHistory.filter(id => validIds.has(id)))];
+        }
+        if (typeof parsed.showNumbersOnWheel === 'boolean') showNumbersOnWheel = parsed.showNumbersOnWheel;
+      } catch (e) {
+        openedOrder = [];
+        drawnHistory = [];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          openedOrder,
+          drawnHistory,
+          showNumbersOnWheel,
+        }));
+      } catch (e) {}
+    }
+
+    function getNextSequenceStep() {
+      const openedSet = new Set(openedOrder);
+      return DRAW_SEQUENCE.find(step => !openedSet.has(step.id)) || null;
+    }
+
+    function getRemainingBoxes() {
+      const openedSet = new Set(openedOrder);
+      // Keep a visually harmonious mixed color order around the wheel
+      return BOX_DATA.filter(b => !openedSet.has(b.id));
+    }
+
+    // ============ RENDER CALENDAR ============
+    function renderCalendar() {
+      calendarGrid.innerHTML = '';
+      const openedSet = new Set(openedOrder);
+      BOX_DATA.forEach(box => {
+        const [x, y, w, h] = box.rect;
+        const slot = document.createElement('div');
+        slot.className = `cal-slot theme-${box.theme}` + (openedSet.has(box.id) ? ' opened' : '');
+        slot.dataset.id = String(box.id);
+        slot.style.left = `${x}%`;
+        slot.style.top = `${(y / 62) * 100}%`;
+        slot.style.width = `${w}%`;
+        slot.style.height = `${(h / 62) * 100}%`;
+        slot.setAttribute('aria-label', `${box.id} numaralı kutu${openedSet.has(box.id) ? ' (açıldı)' : ''}`);
+
+        const cavity = document.createElement('div');
+        cavity.className = 'slot-cavity';
+        cavity.innerHTML = `<span class="slot-cavity-mark">${box.id}</span>`;
+
+        const face = document.createElement('div');
+        face.className = 'cal-box-face';
+        face.innerHTML = buildBoxSVG(box);
+
+        slot.appendChild(cavity);
+        slot.appendChild(face);
+        calendarGrid.appendChild(slot);
+      });
+    }
+
+    // ============ RENDER WHEEL RIM LIGHTS ============
+    function buildRimLights() {
+      const container = document.getElementById('rimLights');
+      container.innerHTML = '';
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 - Math.PI / 2;
+        const r = 48.3; // percent
+        const el = document.createElement('span');
+        el.className = 'rim-light';
+        el.style.left = `${50 + Math.cos(ang) * r}%`;
+        el.style.top = `${50 + Math.sin(ang) * r}%`;
+        el.style.animation = `bulbTwinkle ${2 + (i % 4) * 0.4}s ease-in-out ${(i * 0.14).toFixed(2)}s infinite`;
+        container.appendChild(el);
+      }
+    }
+
+    // ============ RENDER SPINNING WHEEL (CANVAS) ============
+    function resizeWheelCanvas() {
+      const rect = wheelCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.max(200, Math.round(rect.width));
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    const symImgs = {};
+    function symImg(id) {
+      if (symImgs[id] !== undefined) return symImgs[id];
+      const key = WHEEL_SYM[id];
+      if (!key) { symImgs[id] = null; return null; }
+      const rec = { img: new Image(), ready: false };
+      symImgs[id] = rec;
+      rec.img.onload = () => { rec.ready = true; drawWheel(); };
+      rec.img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 104" width="208" height="208">${SYM[key]}</svg>`);
+      return rec;
+    }
+
+    function drawWheel() {
+      const remaining = getRemainingBoxes();
+      const rect = wheelCanvas.parentElement.getBoundingClientRect();
+      const size = Math.max(200, Math.round(rect.width));
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2;
+
+      ctx.clearRect(0, 0, size, size);
+
+      if (remaining.length === 0) {
+        ctx.fillStyle = '#0d6f40';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / remaining.length;
+
+      remaining.forEach((box, i) => {
+        const start = wheelAngle + i * sliceAngle;
+        const end = start + sliceAngle;
+        const pal = THEME_COLORS[box.theme];
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+
+        // Subtle radial shading per slice
+        const grad = ctx.createRadialGradient(cx, cy, radius * 0.18, cx, cy, radius);
+        grad.addColorStop(0, pal.dark);
+        grad.addColorStop(0.65, pal.bg);
+        grad.addColorStop(1, pal.bg);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Gold slice divider
+        ctx.strokeStyle = 'rgba(243, 212, 125, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Dilim içeriği: kutudakiyle aynı sembol + numara
+        const mid = start + sliceAngle / 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(mid);
+        const half = Math.min(sliceAngle / 2, 0.6);
+        const chord = r => 2 * r * Math.tan(half);
+        const si = symImg(box.id);
+        const light = (box.theme === 'cream' || box.theme === 'blue');
+        ctx.fillStyle = light ? '#c98a3a' : '#efc06a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (si) {
+          const ss = Math.min(chord(radius * 0.8) * 0.98, radius * 0.36);
+          const sx = radius * 0.965 - ss / 2;
+          if (si.ready) ctx.drawImage(si.img, sx - ss / 2, -ss / 2, ss, ss);
+          const nf = Math.max(9, Math.min(chord(radius * 0.46) * 0.8, radius * 0.15));
+          ctx.font = `700 ${nf}px Quicksand, Poppins, sans-serif`;
+          ctx.fillText(String(box.id), radius * 0.5, 0);
+        } else {
+          const nf = Math.max(10, Math.min(chord(radius * 0.7) * 0.82, radius * 0.2));
+          ctx.font = `700 ${nf}px Quicksand, Poppins, sans-serif`;
+          ctx.fillText(String(box.id), radius * 0.68, 0);
+        }
+        ctx.restore();
+      });
+
+      // Outer inner shadow vignette for depth
+      const ringShadow = ctx.createRadialGradient(cx, cy, radius * 0.76, cx, cy, radius);
+      ringShadow.addColorStop(0, 'rgba(0,0,0,0)');
+      ringShadow.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = ringShadow;
+      ctx.fill();
+    }
+
+    // ============ UPDATE UI COUNTERS & HISTORY ============
+    function updateUI() {
+      const remaining = getRemainingBoxes();
+      const total = BOX_DATA.length;
+      const opened = openedOrder.length;
+
+      remainingText.textContent = `${remaining.length} / ${total} Kalan`;
+      historyCount.textContent = `${drawnHistory.length} Çekiliş`;
+      spinSub.textContent = remaining.length > 0 ? `${remaining.length} KUTU` : 'BİTTİ';
+
+
+      if (remaining.length === 0) {
+        wheelWrapper.hidden = true;
+        wheelHint.hidden = true;
+        completeCard.hidden = false;
+      } else {
+        wheelWrapper.hidden = false;
+        wheelHint.hidden = false;
+        completeCard.hidden = true;
+        spinBtn.disabled = isSpinning;
+        spinBtn.classList.toggle('ready', !isSpinning);
+      }
+
+      // History chips (shows only the boxes revealed by spins)
+      if (drawnHistory.length === 0) {
+        historyList.innerHTML = `<span class="history-empty">Henüz kutu açılmadı. Çarkı çevirerek ilk sürprizi aç!</span>`;
+      } else {
+        historyList.innerHTML = '';
+        drawnHistory.forEach((id, idx) => {
+          const box = BOX_DATA.find(b => b.id === id);
+          if (!box) return;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `history-chip theme-${box.theme}`;
+          chip.title = `${idx + 1}. çıkış: ${id} numaralı kutuyu tekrar görüntüle`;
+          chip.innerHTML = `<span class="ord">${idx + 1}.</span><span>#${id}</span>`;
+          chip.addEventListener('click', () => {
+            if (isSpinning || currentRevealBoxId !== null) return;
+            replayBoxReveal(box, idx + 1);
+          });
+          historyList.appendChild(chip);
+        });
+      }
+
+      drawWheel();
+    }
+
+    // ============ SPIN LOGIC ============
+    function getIndexAtPointer(angle, count) {
+      // Top pointer is at -Math.PI / 2
+      const sliceAngle = (Math.PI * 2) / count;
+      const pointerAngle = -Math.PI / 2;
+      let rel = (pointerAngle - angle) % (Math.PI * 2);
+      if (rel < 0) rel += Math.PI * 2;
+      return Math.floor(rel / sliceAngle) % count;
+    }
+
+    function spinWheel() {
+      const remaining = getRemainingBoxes();
+      if (isSpinning || remaining.length === 0 || currentRevealBoxId !== null) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      spinBtn.classList.remove('ready');
+      wheelHint.textContent = 'Çark dönüyor... bakalım hangi kutu çıkacak! ✨';
+
+      // Determine the next box from the configured order
+      const nextStep = getNextSequenceStep();
+      let winningIndex = nextStep
+        ? remaining.findIndex(b => b.id === nextStep.id)
+        : -1;
+      if (winningIndex === -1) {
+        winningIndex = Math.floor(Math.random() * remaining.length);
+      }
+      const winningBox = remaining[winningIndex];
+      const alsoOpenIds = (nextStep && nextStep.id === winningBox.id && Array.isArray(nextStep.alsoOpen))
+        ? nextStep.alsoOpen
+        : [];
+      const sliceAngle = (Math.PI * 2) / remaining.length;
+
+      // Pick a natural resting point inside the winning slice (avoid landing squarely on a divider line)
+      const jitter = (Math.random() - 0.5) * sliceAngle * 0.62;
+      const targetSliceCenter = (winningIndex + 0.5) * sliceAngle + jitter;
+      const pointerAngle = -Math.PI / 2;
+
+      let deltaMod = (pointerAngle - targetSliceCenter - wheelAngle) % (Math.PI * 2);
+      if (deltaMod < 0) deltaMod += Math.PI * 2;
+
+      const fullSpins = 5 + Math.floor(Math.random() * 3); // 5–7 full rotations
+      const startAngle = wheelAngle;
+      const totalDelta = fullSpins * Math.PI * 2 + deltaMod;
+      const duration = 4200 + Math.random() * 550;
+
+      const startTime = performance.now();
+      let lastSliceIdx = getIndexAtPointer(startAngle, remaining.length);
+      let tickTimeout = null;
+
+      function easeOutQuint(t) {
+        return 1 - Math.pow(1 - t, 5);
+      }
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        const eased = easeOutQuint(t);
+        wheelAngle = startAngle + totalDelta * eased;
+
+        drawWheel();
+
+        // Trigger pointer deflection when crossing a slice edge
+        const curIdx = getIndexAtPointer(wheelAngle, remaining.length);
+        if (curIdx !== lastSliceIdx) {
+          lastSliceIdx = curIdx;
+          wheelPointer.classList.add('tick');
+          clearTimeout(tickTimeout);
+          tickTimeout = setTimeout(() => wheelPointer.classList.remove('tick'), 65);
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          wheelPointer.classList.remove('tick');
+          wheelHint.textContent = 'Kutu seçiliyor... yukarıya bak! 👀';
+          setTimeout(() => launchBoxFromCalendar(winningBox, alsoOpenIds), 320);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    // ============ FLYING BOX ANIMATION (FROM TOP CALENDAR TO CENTER FRONT) ============
+    let activeFlyingEl = null;
+
+    function computeTargetBoxSize(box) {
+      const [, , w, h] = box.rect;
+      const aspect = w / h;               // kutunun gerçek oranı — asla bozulmaz
+      const maxW = Math.min(window.innerWidth * 0.84, 360);
+      const maxH = Math.min(window.innerHeight * 0.4, 270);
+      let tw = maxW;
+      let th = tw / aspect;
+      if (th > maxH) { th = maxH; tw = th * aspect; }
+      return { width: Math.round(tw), height: Math.round(th) };
+    }
+
+    function launchBoxFromCalendar(box, alsoOpenIds = []) {
+      currentRevealBoxId = box.id;
+      const slotEl = calendarGrid.querySelector(`.cal-slot[data-id="${box.id}"]`);
+      if (!slotEl) return;
+
+      // Record revealed box & linked boxes immediately and persist to localStorage
+      if (!drawnHistory.includes(box.id)) {
+        drawnHistory.push(box.id);
+      }
+      const orderNum = drawnHistory.length;
+      const toMarkOpened = [box.id, ...alsoOpenIds];
+      toMarkOpened.forEach(id => {
+        if (!openedOrder.includes(id)) openedOrder.push(id);
+      });
+      saveState();
+
+      // 1. Shake & glow the actual box inside the top calendar
+      slotEl.classList.add('picking');
+
+      setTimeout(() => {
+        const srcRect = slotEl.getBoundingClientRect();
+        // Reveal empty recessed cavity inside the calendar for this box & any linked boxes
+        slotEl.classList.remove('picking');
+        slotEl.classList.add('opened');
+        alsoOpenIds.forEach(linkedId => {
+          const linkedEl = calendarGrid.querySelector(`.cal-slot[data-id="${linkedId}"]`);
+          if (linkedEl) linkedEl.classList.add('opened');
+        });
+
+        // 2. Create floating flying clone right over the calendar box coordinates
+        const flying = document.createElement('div');
+        flying.className = `flying-box theme-${box.theme}`;
+        flying.innerHTML = buildBoxSVG(box);
+        flying.style.left = `${srcRect.left}px`;
+        flying.style.top = `${srcRect.top}px`;
+        flying.style.width = `${srcRect.width}px`;
+        flying.style.height = `${srcRect.height}px`;
+        document.body.appendChild(flying);
+        activeFlyingEl = flying;
+
+        // Update caption copy FIRST so revealTarget flex position is exact!
+        const remainingCount = BOX_DATA.length - openedOrder.length;
+        revealOrderBadge.textContent = `${orderNum}. Çekiliş • Kalan ${remainingCount}`;
+        revealTitle.textContent = `${box.id} Numaralı Kutu!`;
+        if (box.note && box.note.trim()) {
+          revealNote.textContent = box.note;
+          revealNote.hidden = false;
+        } else {
+          revealNote.hidden = true;
+        }
+
+        // Size placeholder target div & measure exact landing coordinates
+        const targetSize = computeTargetBoxSize(box);
+        revealTarget.style.width = `${targetSize.width}px`;
+        revealTarget.style.height = `${targetSize.height}px`;
+
+        // Show dark backdrop overlay so layout settles accurately
+        revealOverlay.classList.add('active');
+        const landingRect = revealTarget.getBoundingClientRect();
+        const targetLeft = landingRect.left;
+        const targetTop = landingRect.top;
+
+        // 3. Smooth dramatic arc flight animation to center front!
+        const dx = targetLeft - srcRect.left;
+        const dy = targetTop - srcRect.top;
+
+        const anim = flying.animate([
+          {
+            left: `${srcRect.left}px`,
+            top: `${srcRect.top}px`,
+            width: `${srcRect.width}px`,
+            height: `${srcRect.height}px`,
+            transform: 'perspective(900px) rotateX(8deg) rotateZ(0deg) scale(1)',
+          },
+          {
+            left: `${srcRect.left + dx * 0.45}px`,
+            top: `${srcRect.top + dy * 0.25 - 42}px`,
+            width: `${srcRect.width + (targetSize.width - srcRect.width) * 0.55}px`,
+            height: `${srcRect.height + (targetSize.height - srcRect.height) * 0.55}px`,
+            transform: 'perspective(900px) rotateX(-14deg) rotateZ(-6deg) scale(1.08)',
+            offset: 0.45,
+          },
+          {
+            left: `${targetLeft}px`,
+            top: `${targetTop - 8}px`,
+            width: `${targetSize.width}px`,
+            height: `${targetSize.height}px`,
+            transform: 'perspective(900px) rotateX(4deg) rotateZ(2deg) scale(1.04)',
+            offset: 0.84,
+          },
+          {
+            left: `${targetLeft}px`,
+            top: `${targetTop}px`,
+            width: `${targetSize.width}px`,
+            height: `${targetSize.height}px`,
+            transform: 'perspective(900px) rotateX(0deg) rotateZ(0deg) scale(1)',
+          }
+        ], {
+          duration: 920,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards',
+        });
+
+        anim.onfinish = () => {
+          flying.style.left = `${targetLeft}px`;
+          flying.style.top = `${targetTop}px`;
+          flying.style.width = `${targetSize.width}px`;
+          flying.style.height = `${targetSize.height}px`;
+          flying.style.transform = 'none';
+          anim.cancel();
+          flying.classList.add('landed');
+
+          revealOverlay.classList.add('revealed');
+          fireConfetti(targetLeft + targetSize.width / 2, targetTop + targetSize.height / 2);
+        };
+      }, 520);
+    }
+
+    // Re-open an already drawn box from the history bar
+    function replayBoxReveal(box, orderNum) {
+      currentRevealBoxId = box.id;
+      const targetSize = computeTargetBoxSize(box);
+      revealTarget.style.width = `${targetSize.width}px`;
+      revealTarget.style.height = `${targetSize.height}px`;
+      revealOrderBadge.textContent = `${orderNum}. Çekiliş (Açıldı)`;
+      revealTitle.textContent = `${box.id} Numaralı Kutu`;
+      if (box.note && box.note.trim()) {
+        revealNote.textContent = box.note;
+        revealNote.hidden = false;
+      } else {
+        revealNote.hidden = true;
+      }
+
+      revealOverlay.classList.add('active', 'revealed');
+      const landingRect = revealTarget.getBoundingClientRect();
+
+      const flying = document.createElement('div');
+      flying.className = `flying-box theme-${box.theme} landed`;
+      flying.innerHTML = buildBoxSVG(box);
+      flying.style.left = `${landingRect.left}px`;
+      flying.style.top = `${landingRect.top}px`;
+      flying.style.width = `${targetSize.width}px`;
+      flying.style.height = `${targetSize.height}px`;
+      document.body.appendChild(flying);
+      activeFlyingEl = flying;
+    }
+
+    function closeReveal() {
+      if (currentRevealBoxId === null) return;
+      revealOverlay.classList.remove('revealed', 'active');
+
+      if (activeFlyingEl) {
+        const el = activeFlyingEl;
+        activeFlyingEl = null;
+        el.classList.remove('landed');
+        const historyRect = historyList.getBoundingClientRect();
+        el.animate([
+          { opacity: 1, transform: 'scale(1)' },
+          {
+            opacity: 0,
+            left: `${historyRect.left + historyRect.width / 2 - 20}px`,
+            top: `${historyRect.top}px`,
+            width: '40px',
+            height: '28px',
+            transform: 'scale(0.6) rotate(8deg)',
+          }
+        ], {
+          duration: 340,
+          easing: 'cubic-bezier(0.4, 0, 1, 1)',
+          fill: 'forwards',
+        }).onfinish = () => el.remove();
+      }
+
+      currentRevealBoxId = null;
+      isSpinning = false;
+      // Wheel permanently excludes the just-opened box now!
+      wheelAngle = 0;
+      updateUI();
+
+      const remaining = getRemainingBoxes();
+      if (remaining.length > 0) {
+        wheelHint.textContent = `${remaining.length} kutu kaldı — bir sonraki sürpriz için tekrar çevir!`;
+      }
+    }
+
+    // ============ AMBIENT SNOW ============
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnow() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      snowCanvas.width = window.innerWidth * dpr;
+      snowCanvas.height = window.innerHeight * dpr;
+      snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      snowflakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.2 + Math.random() * 2.6,
+        vy: 0.35 + Math.random() * 0.75,
+        vx: (Math.random() - 0.5) * 0.35,
+        o: 0.25 + Math.random() * 0.5,
+      }));
+    }
+
+    function animateSnow() {
+      snowCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      snowflakes.forEach(s => {
+        s.y += s.vy;
+        s.x += s.vx + Math.sin(s.y * 0.015) * 0.18;
+        if (s.y > window.innerHeight + 6) {
+          s.y = -6;
+          s.x = Math.random() * window.innerWidth;
+        }
+        snowCtx.beginPath();
+        snowCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 255, 255, ${s.o})`;
+        snowCtx.fill();
+      });
+      requestAnimationFrame(animateSnow);
+    }
+
+    // ============ CONFETTI BURST ON REVEAL ============
+    const confCanvas = document.getElementById('confettiCanvas');
+    const confCtx = confCanvas.getContext('2d');
+    let particles = [];
+    let confAnimating = false;
+
+    function resizeConfetti() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      confCanvas.width = window.innerWidth * dpr;
+      confCanvas.height = window.innerHeight * dpr;
+      confCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function fireConfetti(originX, originY) {
+      const colors = ['#f0cf78', '#dc1a1a', '#0d6f40', '#fff7e6', '#9cb3cf', '#ffcf5c'];
+      for (let i = 0; i < 65; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 7.5;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - 3.2,
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1,
+          decay: 0.011 + Math.random() * 0.01,
+        });
+      }
+      if (!confAnimating) {
+        confAnimating = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter(p => p.life > 0);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.vx *= 0.985;
+        p.rot += p.vrot;
+        p.life -= p.decay;
+
+        confCtx.save();
+        confCtx.globalAlpha = Math.max(0, p.life);
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate(p.rot);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+        confCtx.restore();
+      });
+      if (particles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confAnimating = false;
+      }
+    }
+
+    // ============ EVENTS ============
+    spinBtn.addEventListener('click', spinWheel);
+
+    revealCloseBtn.addEventListener('click', closeReveal);
+    revealOverlay.addEventListener('click', (e) => {
+      if (e.target === revealOverlay && revealOverlay.classList.contains('revealed')) {
+        closeReveal();
+      }
+    });
+
+    function openResetConfirm() {
+      if (isSpinning) return;
+      confirmOverlay.classList.add('active');
+    }
+
+    function doReset() {
+      openedOrder = [];
+      drawnHistory = [];
+      wheelAngle = 0;
+      currentRevealBoxId = null;
+      isSpinning = false;
+      saveState();
+      confirmOverlay.classList.remove('active');
+      revealOverlay.classList.remove('active', 'revealed');
+      if (activeFlyingEl) {
+        activeFlyingEl.remove();
+        activeFlyingEl = null;
+      }
+      renderCalendar();
+      updateUI();
+      wheelHint.textContent = 'Çarkı çevir — sıradaki kutu yukarıdan ekranına uçsun!';
+    }
+
+    resetBtn.addEventListener('click', openResetConfirm);
+    completeResetBtn.addEventListener('click', doReset);
+    cancelResetBtn.addEventListener('click', () => confirmOverlay.classList.remove('active'));
+    confirmResetBtn.addEventListener('click', doReset);
+
+    // Keyboard shortcuts (Space/Enter to spin or close reveal, Esc to dismiss)
+    window.addEventListener('keydown', (e) => {
+      if (confirmOverlay.classList.contains('active')) {
+        if (e.key === 'Escape') confirmOverlay.classList.remove('active');
+        return;
+      }
+      if (revealOverlay.classList.contains('revealed') && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
+        e.preventDefault();
+        closeReveal();
+        return;
+      }
+      if (!isSpinning && currentRevealBoxId === null && (e.key === ' ' || e.key === 'Enter')) {
+        if (document.activeElement === document.body || document.activeElement === spinBtn) {
+          e.preventDefault();
+          spinWheel();
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      resizeWheelCanvas();
+      resizeSnow();
+      resizeConfetti();
+    });
+
+    // ============ INIT ============
+    loadState();
+    buildRimLights();
+    renderCalendar();
+    resizeWheelCanvas();
+    resizeSnow();
+    resizeConfetti();
+    animateSnow();
+    updateUI();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWheel);
+  </script>
+</body>
+</html>
